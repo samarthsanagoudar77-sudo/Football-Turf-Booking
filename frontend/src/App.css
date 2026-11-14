@@ -268,3 +268,185 @@ button:disabled {
   line-height: 1.7;
 }
 
+.booking-section {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(111, 164, 45, 0.1), transparent 30%),
+    #151b12;
+}
+
+.booking-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 28px;
+  max-width: 1100px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.booking-info,
+.booking-form {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #1b2317;
+  padding: 34px;
+}
+
+.booking-info h3,
+.booking-form h3 {
+  margin: 0 0 25px;
+  font-size: 1.25rem;
+}
+
+.booking-info > p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 9px;
+}
+
+.booking-info > h2 {
+  margin: 0 0 32px;
+  color: var(--green);
+  font-size: 1.8rem;
+}
+
+.price-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px 0;
+  border-top: 1px solid var(--border);
+  color: #c5cebd;
+  font-size: 0.9rem;
+}
+
+.price-info strong {
+  color: #fff;
+}
+
+.booking-info .small-note {
+  margin-top: 24px;
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.booking-form label,
+.auth-form label,
+.otp-box label {
+  margin-top: 7px;
+  color: #dce4d4;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.booking-form input,
+.booking-form select,
+.auth-form input,
+.otp-box input {
+  width: 100%;
+  min-height: 47px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 7px;
+  outline: none;
+  background: #11170f;
+  color: #f5f8f1;
+  font-size: 0.88rem;
+  color-scheme: dark;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.booking-form input:focus,
+.booking-form select:focus,
+.auth-form input:focus,
+.otp-box input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(155, 227, 61, 0.1);
+}
+
+.booking-form input::placeholder,
+.auth-form input::placeholder,
+.otp-box input::placeholder {
+  color: #75806d;
+}
+
+.booking-summary {
+  margin: 12px 0 8px;
+  padding: 20px;
+  border: 1px solid rgba(155, 227, 61, 0.25);
+  border-radius: 9px;
+  background: rgba(155, 227, 61, 0.055);
+}
+
+.booking-summary h4 {
+  margin: 0 0 13px;
+  color: var(--green);
+  font-size: 0.95rem;
+}
+
+.booking-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.booking-summary strong {
+  color: #f5f8f1;
+  text-align: right;
+}
+
+.booking-form .secondary-button,
+.booking-form .submit-button,
+.otp-box .secondary-button {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 8px;
+}
+
+.otp-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 7px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.status-message {
+  margin: 8px 0;
+  color: var(--green);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.confirmation {
+  margin-top: 15px;
+  padding: 20px;
+  border: 1px solid rgba(155, 227, 61, 0.4);
+  border-radius: 9px;
+  background: rgba(155, 227, 61, 0.07);
+}
+
+.confirmation h3 {
+  margin: 0 0 12px;
+  color: var(--green);
+}
+
+.confirmation p {
+  margin: 7px 0;
+  color: #dce4d4;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
