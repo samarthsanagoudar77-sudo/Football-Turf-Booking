@@ -778,6 +778,204 @@ function App() {
         <p>© 2026 TurfTime. All rights reserved.</p>
       </footer>
 
+      {/* LOGIN / SIGNUP MODAL */}
+      {showAuth && (
+        <div
+          className="modal-overlay"
+          onClick={closeAuthModal}
+        >
+          <div
+            className="auth-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="close-modal"
+              type="button"
+              onClick={closeAuthModal}
+              aria-label="Close"
+            >
+              ×
+            </button>
+
+            <div className="auth-heading">
+              <p className="eyebrow">WELCOME TO TURFTIME</p>
+
+              <h2>
+                {authMode === "login"
+                  ? "Welcome Back"
+                  : "Create Account"}
+              </h2>
+
+              <p>
+                {authMode === "login"
+                  ? "Login using your mobile number."
+                  : "Sign up using your name and mobile number."}
+              </p>
+            </div>
+
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={authMode === "login" ? "active" : ""}
+                onClick={() => {
+                  setAuthMode("login");
+                  setAuthName("");
+                  setAuthOtp("");
+                  setAuthOtpSent(false);
+                  setAuthMessage("");
+                }}
+              >
+                Login
+              </button>
+
+              <button
+                type="button"
+                className={authMode === "signup" ? "active" : ""}
+                onClick={() => {
+                  setAuthMode("signup");
+                  setAuthOtp("");
+                  setAuthOtpSent(false);
+                  setAuthMessage("");
+                }}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form
+              onSubmit={
+                authOtpSent
+                  ? handleAuthVerifyOtp
+                  : handleAuthSendOtp
+              }
+              className="auth-form"
+            >
+              {authMode === "signup" && (
+                <>
+                  <label htmlFor="authName">
+                    Full Name
+                  </label>
+
+                  <input
+                    id="authName"
+                    type="text"
+                    value={authName}
+                    onChange={(event) =>
+                      setAuthName(event.target.value)
+                    }
+                    placeholder="Enter your name"
+                    required
+                  />
+                </>
+              )}
+
+              <label htmlFor="authPhone">
+                Mobile Number
+              </label>
+
+              <input
+                id="authPhone"
+                type="tel"
+                value={authPhone}
+                onChange={(event) => {
+                  setAuthPhone(
+                    event.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, 10)
+                  );
+
+                  setAuthOtpSent(false);
+                  setAuthOtp("");
+                  setAuthMessage("");
+                }}
+                placeholder="10-digit mobile number"
+                pattern="[6-9][0-9]{9}"
+                maxLength="10"
+                required
+              />
+
+              {authOtpSent && (
+                <>
+                  <label htmlFor="authOtp">
+                    Enter OTP
+                  </label>
+
+                  <input
+                    id="authOtp"
+                    type="text"
+                    value={authOtp}
+                    onChange={(event) =>
+                      setAuthOtp(
+                        event.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 6)
+                      )
+                    }
+                    placeholder="Enter 6-digit OTP"
+                    maxLength="6"
+                    inputMode="numeric"
+                    required
+                  />
+                </>
+              )}
+
+              {authMessage && (
+                <p className="status-message">
+                  {authMessage}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="primary-button submit-button"
+                disabled={authLoading}
+              >
+                {authLoading
+                  ? "Please wait..."
+                  : authOtpSent
+                  ? "Verify OTP"
+                  : "Generate OTP"}
+              </button>
+
+              {authOtpSent && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleAuthSendOtp}
+                  disabled={authLoading}
+                >
+                  Resend OTP
+                </button>
+              )}
+            </form>
+
+            <p className="auth-switch">
+              {authMode === "login"
+                ? "Don't have an account?"
+                : "Already have an account?"}
+              {" "}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode(
+                    authMode === "login" ? "signup" : "login"
+                  );
+
+                  setAuthName("");
+                  setAuthOtp("");
+                  setAuthOtpSent(false);
+                  setAuthMessage("");
+                }}
+              >
+                {authMode === "login"
+                  ? "Sign Up"
+                  : "Login"}
+              </button>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
