@@ -515,6 +515,259 @@ function App() {
           </div>
         </div>
       </section>
+
+      {/* BOOKING SECTION */}
+      {loggedInUser && (
+        <section
+          className="booking-section section"
+          id="booking"
+        >
+          <div className="section-heading">
+            <p className="eyebrow">RESERVE YOUR GAME</p>
+            <h2>BOOK YOUR TURF</h2>
+            <p>
+              Welcome, {loggedInUser.name}. Choose your slot and confirm your booking.
+            </p>
+          </div>
+
+          <div className="booking-layout">
+
+            <div className="booking-info">
+              <h3>Booking Information</h3>
+
+              <p>Opening hours</p>
+              <h2>6:00 AM – 10:00 PM</h2>
+
+              <div className="price-info">
+                <span>Price per hour</span>
+                <strong>₹{hourlyPrice}</strong>
+              </div>
+
+              <div className="price-info">
+                <span>Payment method</span>
+                <strong>Cash at turf</strong>
+              </div>
+
+              <p className="small-note">
+                Your mobile number is verified through your login.
+                Confirm your slot below.
+              </p>
+            </div>
+
+            <form
+              className="booking-form"
+              onSubmit={handleBookingSubmit}
+            >
+              <h3>Booking Details</h3>
+
+              <p className="booking-user-details">
+                Booking for <strong>{loggedInUser.name}</strong>
+                {" · "}
+                {loggedInUser.phone}
+              </p>
+
+              {/* DATE */}
+              <label htmlFor="date">Booking Date</label>
+
+              <input
+                id="date"
+                type="date"
+                name="date"
+                min={minDate}
+                value={booking.date}
+                onChange={handleBookingChange}
+                required
+              />
+
+              {/* DURATION */}
+              <label htmlFor="duration">Duration</label>
+
+              <select
+                id="duration"
+                name="duration"
+                value={booking.duration}
+                onChange={handleBookingChange}
+              >
+                <option value="1">1 Hour</option>
+                <option value="2">2 Hours</option>
+                <option value="3">3 Hours</option>
+              </select>
+
+              {/* AVAILABLE SLOTS */}
+              <label>Available Slots</label>
+
+              <p className="slot-help">
+                Select a date and duration to see which starting times are available.
+              </p>
+
+              {!booking.date && (
+                <p className="slot-empty">
+                  Select a booking date to check availability.
+                </p>
+              )}
+
+              {booking.date && availabilityLoading && (
+                <p className="slot-empty">
+                  Checking available slots...
+                </p>
+              )}
+
+              {availabilityError && (
+                <p className="slot-error">
+                  {availabilityError}
+                </p>
+              )}
+
+              {booking.date &&
+                !availabilityLoading &&
+                !availabilityError && (
+                  <>
+                    <div className="slot-legend">
+                      <span>
+                        <i className="legend-dot available-dot" />
+                        Available
+                      </span>
+
+                      <span>
+                        <i className="legend-dot booked-dot" />
+                        Booked
+                      </span>
+
+                      <span>
+                        <i className="legend-dot past-dot" />
+                        Past
+                      </span>
+                    </div>
+
+                    <div className="slot-grid">
+                      {availableStartTimes.map((hour) => {
+                        const booked = isSlotBooked(hour);
+                        const past = isPastSlot(hour);
+                        const disabled = booked || past;
+
+                        const selected =
+                          booking.startTime === String(hour);
+
+                        return (
+                          <button
+                            key={hour}
+                            type="button"
+                            className={`slot-button ${
+                              selected ? "selected" : ""
+                            } ${
+                              booked ? "booked" : ""
+                            } ${
+                              past ? "past" : ""
+                            }`}
+                            disabled={disabled}
+                            onClick={() => {
+                              setBooking((previous) => ({
+                                ...previous,
+                                startTime: String(hour)
+                              }));
+
+                              setMessage("");
+                            }}
+                            aria-pressed={selected}
+                          >
+                            <strong>
+                              {formatTime(hour)}
+                            </strong>
+
+                            <small>
+                              {booked
+                                ? "Booked"
+                                : past
+                                ? "Past"
+                                : selected
+                                ? "Selected"
+                                : "Available"}
+                            </small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+              <input
+                type="hidden"
+                name="startTime"
+                value={booking.startTime}
+              />
+
+              {/* BOOKING SUMMARY */}
+              {booking.startTime !== "" && (
+                <div className="booking-summary">
+                  <h4>Booking Summary</h4>
+
+                  <div>
+                    <span>Start time</span>
+                    <strong>{formatTime(startHour)}</strong>
+                  </div>
+
+                  <div>
+                    <span>End time</span>
+                    <strong>{formatTime(endHour)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Duration</span>
+                    <strong>{duration} hour(s)</strong>
+                  </div>
+
+                  <div>
+                    <span>Total amount</span>
+                    <strong>₹{totalAmount}</strong>
+                  </div>
+
+                  <div>
+                    <span>Payment</span>
+                    <strong>Cash – Pending</strong>
+                  </div>
+                </div>
+              )}
+
+              {message && (
+                <p className="status-message">
+                  {message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="primary-button submit-button"
+                disabled={loading}
+              >
+                {loading
+                  ? "Processing..."
+                  : "Confirm Booking"}
+              </button>
+
+              {/* CONFIRMATION */}
+              {confirmation && (
+                <div className="confirmation">
+                  <h3>Booking Confirmed!</h3>
+
+                  <p>Booking ID: {confirmation.id}</p>
+                  <p>Date: {confirmation.date}</p>
+
+                  <p>
+                    Time: {confirmation.start} – {confirmation.end}
+                  </p>
+
+                  <p>
+                    Total amount: ₹{confirmation.amount}
+                  </p>
+
+                  <p>Payment: Cash (Pending)</p>
+                </div>
+              )}
+            </form>
+          </div>
+        </section>
+      )}
+
     </div>
   );
 }
