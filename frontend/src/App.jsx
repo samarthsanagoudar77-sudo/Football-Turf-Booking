@@ -768,6 +768,16 @@ function App() {
         </section>
       )}
 
+      {/* FOOTER */}
+      <footer className="footer">
+        <a href="#home" className="logo">
+          TURF<span>TIME</span>
+        </a>
+
+        <p>Book your game. Enjoy every moment.</p>
+        <p>© 2026 TurfTime. All rights reserved.</p>
+      </footer>
+
     </div>
   );
 }
