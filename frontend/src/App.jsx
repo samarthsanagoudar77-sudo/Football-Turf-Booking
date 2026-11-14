@@ -487,6 +487,34 @@ function App() {
           verify your mobile number and confirm your booking.
         </p>
       </section>
+
+      {/* FACILITIES */}
+      <section className="facilities section" id="facilities">
+        <div className="section-heading">
+          <p className="eyebrow">WHAT WE OFFER</p>
+          <h2>OUR FACILITIES</h2>
+        </div>
+
+        <div className="facility-grid">
+          <div className="facility-card">
+            <div className="facility-icon">⚽</div>
+            <h3>Football Turf</h3>
+            <p>A dedicated space to enjoy your game.</p>
+          </div>
+
+          <div className="facility-card">
+            <div className="facility-icon">🕒</div>
+            <h3>Flexible Slots</h3>
+            <p>Choose 1, 2 or 3-hour booking slots.</p>
+          </div>
+
+          <div className="facility-card">
+            <div className="facility-icon">📱</div>
+            <h3>Easy Booking</h3>
+            <p>Verify your mobile number before confirmation.</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
