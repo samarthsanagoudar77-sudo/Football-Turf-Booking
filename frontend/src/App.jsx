@@ -1,0 +1,448 @@
+import { useEffect, useState } from "react";
+import "./App.css";
+
+const API_URL = "http://localhost:5000/api";
+
+function App() {
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authName, setAuthName] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authOtp, setAuthOtp] = useState("");
+  const [authOtpSent, setAuthOtpSent] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState(null);
+
+  const [booking, setBooking] = useState({
+    date: "",
+    startTime: "",
+    duration: "1"
+  });
+
+  const [message, setMessage] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // Available slot checker states
+  const [availabilityBookings, setAvailabilityBookings] = useState([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+
+  const hourlyPrice = 500;
+
+  const today = new Date();
+
+  const minDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const duration = Number(booking.duration);
+
+  const startHour =
+    booking.startTime === "" ? null : Number(booking.startTime);
+
+  const endHour =
+    startHour === null ? null : startHour + duration;
+
+  const totalAmount = duration * hourlyPrice;
+
+  const formatTime = (hour) => {
+    if (hour === null) return "";
+
+    const suffix = hour >= 12 ? "PM" : "AM";
+
+    return `${hour % 12 || 12}:00 ${suffix}`;
+  };
+
+  // Generate valid starting times
+  const availableStartTimes = Array.from(
+    { length: 16 },
+    (_, index) => index + 6
+  ).filter((hour) => hour + duration <= 22);
+
+  // Fetch existing bookings whenever date or duration changes
+  useEffect(() => {
+    if (!booking.date) {
+      setAvailabilityBookings([]);
+      setAvailabilityError("");
+      return;
+    }
+
+    const fetchAvailability = async () => {
+      setAvailabilityLoading(true);
+      setAvailabilityError("");
+
+      try {
+        const query = new URLSearchParams({
+          date: booking.date,
+          duration: String(duration)
+        });
+
+        const response = await fetch(
+          `${API_URL}/bookings/availability?${query}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Could not load available slots."
+          );
+        }
+
+        setAvailabilityBookings(data.bookings || []);
+      } catch (error) {
+        setAvailabilityBookings([]);
+
+        setAvailabilityError(
+          error.message === "Failed to fetch"
+            ? "Cannot reach the backend. Make sure it is running on port 5000."
+            : error.message
+        );
+      } finally {
+        setAvailabilityLoading(false);
+      }
+    };
+
+    fetchAvailability();
+  }, [booking.date, duration, availabilityRefresh]);
+
+  // Check whether a slot overlaps an existing booking
+  const isSlotBooked = (hour) => {
+    return availabilityBookings.some(
+      (item) =>
+        item.startTime < hour + duration &&
+        item.endTime > hour
+    );
+  };
+
+  // Disable past slots when the selected date is today
+  const isPastSlot = (hour) => {
+    if (booking.date !== minDate) return false;
+
+    const now = new Date();
+
+    return hour <= now.getHours();
+  };
+
+  // Handle date and duration changes
+  const handleBookingChange = (event) => {
+    const { name, value } = event.target;
+
+    setBooking((previous) => {
+      const updated = {
+        ...previous,
+        [name]: value
+      };
+
+      if (name === "duration" || name === "date") {
+        updated.startTime = "";
+      }
+
+      return updated;
+    });
+
+    setMessage("");
+  };
+
+  // Request OTP
+  const requestOtp = async (phone) => {
+    const response = await fetch(
+      `${API_URL}/auth/request-otp`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phone: `+91${phone}`
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Could not generate OTP."
+      );
+    }
+
+    return data;
+  };
+
+  // Verify OTP
+  const verifyOtp = async (phone, enteredOtp, name) => {
+    const response = await fetch(
+      `${API_URL}/auth/verify-otp`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phone: `+91${phone}`,
+          otp: enteredOtp,
+          ...(name ? { name } : {})
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "OTP verification failed."
+      );
+    }
+
+    if (!data.user?.id) {
+      throw new Error(
+        "Verification response did not contain a user ID."
+      );
+    }
+
+    return data.user;
+  };
+
+  // Submit booking
+  const handleBookingSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!loggedInUser?.id) {
+      setMessage("Please log in before booking.");
+      openAuthModal();
+      return;
+    }
+
+    if (!booking.date || startHour === null) {
+      setMessage(
+        "Please select a booking date and an available starting time."
+      );
+      return;
+    }
+
+    if (isSlotBooked(startHour) || isPastSlot(startHour)) {
+      setMessage(
+        "That starting time is no longer available. Please choose another slot."
+      );
+
+      setAvailabilityRefresh((value) => value + 1);
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setConfirmation(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/bookings`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            userId: loggedInUser.id,
+            bookingDate: booking.date,
+            startTime: startHour,
+            duration
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Booking could not be confirmed."
+        );
+      }
+
+      setConfirmation({
+        id: data.booking?._id || "Confirmed",
+        date: booking.date,
+        start: formatTime(startHour),
+        end: formatTime(endHour),
+        amount: totalAmount
+      });
+
+      setBooking({
+        date: "",
+        startTime: "",
+        duration: "1"
+      });
+
+      setAvailabilityRefresh((value) => value + 1);
+
+    } catch (error) {
+      setMessage(
+        error.message === "Failed to fetch"
+          ? "Cannot reach the booking API. Make sure the backend is running."
+          : error.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Send OTP
+  const handleAuthSendOtp = async (event) => {
+    event.preventDefault();
+
+    if (!/^[6-9]\d{9}$/.test(authPhone)) {
+      setAuthMessage(
+        "Enter a valid 10-digit Indian mobile number."
+      );
+      return;
+    }
+
+    if (authMode === "signup" && !authName.trim()) {
+      setAuthMessage(
+        "Enter your name to create an account."
+      );
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthMessage("");
+
+    try {
+      await requestOtp(authPhone);
+
+      setAuthOtpSent(true);
+
+      setAuthMessage(
+        "OTP generated. Check the backend terminal for the development OTP. SMS delivery is not connected yet."
+      );
+
+    } catch (error) {
+      setAuthMessage(
+        error.message === "Failed to fetch"
+          ? "Cannot reach the backend. Make sure it is running."
+          : error.message
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // Verify login/signup OTP
+  const handleAuthVerifyOtp = async (event) => {
+    event.preventDefault();
+
+    if (!/^\d{6}$/.test(authOtp)) {
+      setAuthMessage("Enter the 6-digit OTP.");
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthMessage("");
+
+    try {
+      const user = await verifyOtp(
+        authPhone,
+        authOtp,
+        authMode === "signup" ? authName.trim() : ""
+      );
+
+      setLoggedInUser(user);
+      setShowAuth(false);
+      setAuthOtp("");
+      setAuthOtpSent(false);
+      setAuthMessage("");
+
+    } catch (error) {
+      setAuthMessage(
+        error.message === "Failed to fetch"
+          ? "Cannot reach the backend. Make sure it is running."
+          : error.message
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // Open authentication modal
+  const openAuthModal = () => {
+    setAuthMode("login");
+    setAuthName("");
+    setAuthPhone("");
+    setAuthOtp("");
+    setAuthOtpSent(false);
+    setAuthMessage("");
+    setShowAuth(true);
+  };
+
+  // Close authentication modal
+  const closeAuthModal = () => {
+    setShowAuth(false);
+    setAuthMessage("");
+  };
+
+  return (
+    <div className="app">
+
+      {/* NAVBAR */}
+      <nav className="navbar">
+        <a href="#home" className="logo">
+          TURF<span>TIME</span>
+        </a>
+
+        <div className="nav-links">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#facilities">Facilities</a>
+
+          {loggedInUser ? (
+            <a href="#booking">Book Turf</a>
+          ) : (
+            <button
+              type="button"
+              className="nav-book-button"
+              onClick={openAuthModal}
+            >
+              Book Turf
+            </button>
+          )}
+        </div>
+
+        {loggedInUser ? (
+          <div className="nav-user">
+            <span>Hi, {loggedInUser.name}</span>
+
+            <button
+              className="login-button"
+              onClick={() => {
+                setLoggedInUser(null);
+                setMessage("");
+                setConfirmation(null);
+                setBooking({
+                  date: "",
+                  startTime: "",
+                  duration: "1"
+                });
+              }}
+            >
+              Logout
+            </button>
+          </div>
+        ) : (
+          <button
+            className="login-button"
+            onClick={openAuthModal}
+          >
+            Login / Sign Up
+          </button>
+        )}
+      </nav>
+    </div>
+  );
+}
+
+export default App;
