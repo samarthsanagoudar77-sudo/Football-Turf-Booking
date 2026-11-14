@@ -441,6 +441,52 @@ function App() {
           </button>
         )}
       </nav>
+
+      {/* HERO */}
+      <section className="hero" id="home">
+        <div className="hero-content">
+          <p className="eyebrow">YOUR GAME. YOUR TURF.</p>
+
+          <h1>
+            PLAY MORE.
+            <br />
+            <span>WORRY LESS.</span>
+          </h1>
+
+          <p>
+            Book your football turf in just a few simple steps.
+            Get your team together and get ready to play.
+          </p>
+
+          {loggedInUser ? (
+            <a href="#booking" className="primary-button">
+              Book Your Slot
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={openAuthModal}
+            >
+              Login to Book
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* ABOUT */}
+      <section className="about section" id="about">
+        <div className="section-heading">
+          <p className="eyebrow">ABOUT US</p>
+          <h2>MAKE EVERY GAME COUNT</h2>
+        </div>
+
+        <p className="about-text">
+          A dedicated football turf where you can enjoy the game
+          with your friends. Choose your preferred date and time,
+          verify your mobile number and confirm your booking.
+        </p>
+      </section>
     </div>
   );
 }
