@@ -450,3 +450,379 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.footer {
+  padding: 42px 8%;
+  background: #0b0f09;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+.footer .logo {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.footer p {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Login and sign-up modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.auth-modal {
+  position: relative;
+  width: min(100%, 460px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 38px;
+  border: 1px solid rgba(155, 227, 61, 0.25);
+  border-radius: 14px;
+  background: #1a2116;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.55);
+}
+
+.close-modal {
+  position: absolute;
+  top: 13px;
+  right: 16px;
+  width: 35px;
+  height: 35px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #cbd4c2;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.close-modal:hover {
+  color: var(--green);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.auth-heading {
+  text-align: center;
+}
+
+.auth-heading .eyebrow {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+}
+
+.auth-heading h2 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.auth-heading > p:last-child {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 25px 0 20px;
+  padding: 5px;
+  border-radius: 8px;
+  background: #10150d;
+}
+
+.auth-tabs button {
+  padding: 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.auth-tabs button.active {
+  background: var(--green);
+  color: #11170c;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form .submit-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.auth-form .secondary-button {
+  width: 100%;
+}
+
+.auth-switch {
+  margin: 22px 0 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.auth-switch button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 800;
+}
+
+/* Responsive layout */
+@media (max-width: 850px) {
+  .navbar {
+    padding: 0 5%;
+    gap: 15px;
+  }
+
+  .nav-links {
+    gap: 17px;
+  }
+
+  .nav-links a {
+    font-size: 0.78rem;
+  }
+
+  .hero {
+    min-height: 560px;
+    padding: 75px 7%;
+  }
+
+  .section {
+    padding: 75px 6%;
+  }
+
+  .booking-layout {
+    grid-template-columns: 1fr;
+    max-width: 650px;
+  }
+
+  .booking-info > h2 {
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    min-height: 70px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 12px 5%;
+  }
+
+  .logo {
+    font-size: 1.25rem;
+  }
+
+  .login-button {
+    padding: 10px 12px;
+    font-size: 0.72rem;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0 2px;
+  }
+
+  .nav-links a {
+    font-size: 0.72rem;
+  }
+
+  .hero {
+    min-height: 520px;
+    padding: 65px 7%;
+    background-position: 58% center;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.7rem, 13vw, 4.3rem);
+    letter-spacing: -2px;
+  }
+
+  .hero-content > p:not(.eyebrow) {
+    font-size: 0.9rem;
+  }
+
+  .section {
+    padding: 65px 6%;
+  }
+
+  .section-heading {
+    margin-bottom: 32px;
+  }
+
+  .facility-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .facility-card {
+    min-height: auto;
+    padding: 26px 20px;
+  }
+
+  .booking-info,
+  .booking-form {
+    padding: 23px 18px;
+  }
+
+  .booking-info > h2 {
+    font-size: 1.45rem;
+  }
+
+  .auth-modal {
+    padding: 34px 22px 25px;
+  }
+
+  .footer {
+    padding: 35px 6%;
+  }
+}
+
+/* Available slot checker */
+.slot-help,
+.slot-empty {
+  margin: -3px 0 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.slot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.slot-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.available-dot { background: var(--green); }
+.booked-dot { background: #e36b6b; }
+.past-dot { background: #788071; }
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 3px 0 12px;
+}
+
+.slot-button {
+  min-height: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 5px;
+  border: 1px solid rgba(155, 227, 61, 0.42);
+  border-radius: 8px;
+  background: rgba(155, 227, 61, 0.07);
+  color: #eff8e5;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.slot-button strong {
+  font-size: 0.82rem;
+}
+
+.slot-button small {
+  color: var(--green);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.slot-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--green);
+  background: rgba(155, 227, 61, 0.16);
+}
+
+.slot-button.selected {
+  border-color: var(--green);
+  background: var(--green);
+  color: #11170c;
+}
+
+.slot-button.selected small {
+  color: #263719;
+}
+
+.slot-button.booked,
+.slot-button.past {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: #788071;
+  cursor: not-allowed;
+}
+
+.slot-button.booked small { color: #df8585; }
+.slot-button.past small { color: #899184; }
+
+.slot-error {
+  margin: 7px 0;
+  color: #ff9292;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #dce4d4;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.nav-book-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #d4dacd;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.nav-book-button:hover { color: var(--green); }
+
+@media (max-width: 600px) {
+  .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slot-legend { gap: 10px; }
+  .nav-user { gap: 7px; font-size: 0.72rem; }
+}
