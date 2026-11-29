@@ -1,9 +1,9 @@
-const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const User = require("../models/User");
 
 const isValidDateString = (value) =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime()) &&
   new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
 
@@ -15,7 +15,8 @@ const createBooking = async (req, res) => {
       return res.status(400).json({ message: "Please provide all booking details." });
     }
 
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
+    const parsedUserId = Number(userId);
+    if (!Number.isInteger(parsedUserId) || parsedUserId <= 0) {
       return res.status(400).json({ message: "Invalid user account." });
     }
 
@@ -35,7 +36,6 @@ const createBooking = async (req, res) => {
       return res.status(400).json({ message: "Choose a valid duration between 1 and 3 hours within operating hours." });
     }
 
-    const selectedDate = new Date(`${bookingDate}T00:00:00.000Z`);
     const today = new Date();
     const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const requestedLocal = new Date(`${bookingDate}T00:00:00`);
@@ -43,16 +43,15 @@ const createBooking = async (req, res) => {
       return res.status(400).json({ message: "You cannot book a date in the past." });
     }
 
-    const user = await User.findById(userId);
+    const user = await User.findById(parsedUserId);
     if (!user || !user.isVerified) {
       return res.status(401).json({ message: "Please log in with a verified account before booking." });
     }
 
-    const existingBooking = await Booking.findOne({
-      bookingDate: selectedDate,
-      bookingStatus: "Confirmed",
-      startTime: { $lt: end },
-      endTime: { $gt: start }
+    const existingBooking = await Booking.findOverlapping({
+      bookingDate,
+      startTime: start,
+      endTime: end
     });
 
     if (existingBooking) {
@@ -62,8 +61,8 @@ const createBooking = async (req, res) => {
     }
 
     const booking = await Booking.create({
-      user: userId,
-      bookingDate: selectedDate,
+      userId: parsedUserId,
+      bookingDate,
       startTime: start,
       duration: hours,
       endTime: end,
@@ -95,11 +94,7 @@ const getAvailability = async (req, res) => {
       return res.status(400).json({ message: "Duration must be 1, 2 or 3 hours." });
     }
 
-    const selectedDate = new Date(`${date}T00:00:00.000Z`);
-    const bookings = await Booking.find({
-      bookingDate: selectedDate,
-      bookingStatus: "Confirmed"
-    }).select("startTime endTime -_id").lean();
+    const bookings = await Booking.findConfirmedSlotsByDate(date);
 
     return res.status(200).json({
       date,
@@ -114,9 +109,7 @@ const getAvailability = async (req, res) => {
 
 const getBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find()
-      .populate("user", "name phone")
-      .sort({ bookingDate: 1, startTime: 1 });
+    const bookings = await Booking.findAllWithUser();
 
     return res.status(200).json({ bookings });
   } catch (error) {
