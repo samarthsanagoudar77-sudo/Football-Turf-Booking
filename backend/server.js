@@ -1,9 +1,8 @@
-
 const express = require("express");
-const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
 
+const { initDatabase } = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 
@@ -19,18 +18,20 @@ app.use("/api/bookings", bookingRoutes);
 
 // Home route
 app.get("/", (req, res) => {
-    res.send("TurfTime Backend is Running!");
+  res.send("TurfTime Backend is Running (MySQL)!");
 });
 
-// MongoDB connection
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => {
-        console.log("MongoDB Connected Successfully");
+// Initialize MySQL database & tables, then start server
+initDatabase()
+  .then(() => {
+    console.log("MySQL Connected & Tables Ready");
 
-        app.listen(process.env.PORT || 5000, () => {
-            console.log("Server running on port 5000");
-        });
-    })
-    .catch((error) => {
-        console.log("MongoDB Connection Failed:", error.message);
+    const port = process.env.PORT || 5000;
+    app.listen(port, () => {
+      console.log(`Server running on port ${port}`);
     });
+  })
+  .catch((error) => {
+    console.error("MySQL Connection Failed:", error.message);
+    process.exit(1);
+  });
