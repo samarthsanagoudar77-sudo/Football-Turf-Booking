@@ -1,0 +1,36 @@
+CREATE DATABASE IF NOT EXISTS turf_booking;
+USE turf_booking;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  phone VARCHAR(20) NOT NULL UNIQUE,
+  is_verified TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS otps (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  phone VARCHAR(20) NOT NULL,
+  otp_hash VARCHAR(255) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_otps_phone (phone)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  booking_date DATE NOT NULL,
+  start_time TINYINT NOT NULL,
+  duration TINYINT NOT NULL,
+  end_time TINYINT NOT NULL,
+  payment_method ENUM('Cash') NOT NULL DEFAULT 'Cash',
+  payment_status ENUM('Pending', 'Paid') NOT NULL DEFAULT 'Pending',
+  booking_status ENUM('Confirmed', 'Cancelled') NOT NULL DEFAULT 'Confirmed',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_bookings_date_status (booking_date, booking_status)
+) ENGINE=InnoDB;
