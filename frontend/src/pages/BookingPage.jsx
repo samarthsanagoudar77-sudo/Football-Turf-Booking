@@ -1,0 +1,498 @@
+import { useEffect, useState } from "react";
+import "../App.css";
+import Footer from "../components/Footer";
+import Navbar from "../components/Navbar";
+import { API_URL, getStoredUser } from "../utils/auth";
+
+function BookingPage() {
+  const [loggedInUser] = useState(() => getStoredUser());
+
+  const [booking, setBooking] = useState({
+    date: "",
+    startTime: "",
+    duration: "1"
+  });
+
+  const [message, setMessage] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // Available slot checker states
+  const [availabilityBookings, setAvailabilityBookings] = useState([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!loggedInUser?.id) {
+      window.location.replace("/login.html");
+    }
+  }, [loggedInUser]);
+
+  const hourlyPrice = 500;
+
+  const today = new Date();
+
+  const minDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const duration = Number(booking.duration);
+
+  const startHour =
+    booking.startTime === "" ? null : Number(booking.startTime);
+
+  const endHour =
+    startHour === null ? null : startHour + duration;
+
+  const totalAmount = duration * hourlyPrice;
+
+  const formatTime = (hour) => {
+    if (hour === null) return "";
+
+    const suffix = hour >= 12 ? "PM" : "AM";
+
+    return `${hour % 12 || 12}:00 ${suffix}`;
+  };
+
+  // Generate valid starting times
+  const availableStartTimes = Array.from(
+    { length: 16 },
+    (_, index) => index + 6
+  ).filter((hour) => hour + duration <= 22);
+
+  // Fetch existing bookings whenever date or duration changes
+  useEffect(() => {
+    if (!booking.date) {
+      return;
+    }
+
+    const fetchAvailability = async () => {
+      setAvailabilityLoading(true);
+      setAvailabilityError("");
+
+      try {
+        const query = new URLSearchParams({
+          date: booking.date,
+          duration: String(duration)
+        });
+
+        const response = await fetch(
+          `${API_URL}/bookings/availability?${query}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Could not load available slots."
+          );
+        }
+
+        setAvailabilityBookings(data.bookings || []);
+      } catch (error) {
+        setAvailabilityBookings([]);
+
+        setAvailabilityError(
+          error.message === "Failed to fetch"
+            ? "Cannot reach the backend. Make sure it is running on port 5000."
+            : error.message
+        );
+      } finally {
+        setAvailabilityLoading(false);
+      }
+    };
+
+    fetchAvailability();
+  }, [booking.date, duration, availabilityRefresh]);
+
+  // Check whether a slot overlaps an existing booking
+  const isSlotBooked = (hour) => {
+    return availabilityBookings.some(
+      (item) =>
+        item.startTime < hour + duration &&
+        item.endTime > hour
+    );
+  };
+
+  // Disable past slots when the selected date is today
+  const isPastSlot = (hour) => {
+    if (booking.date !== minDate) return false;
+
+    const now = new Date();
+
+    return hour <= now.getHours();
+  };
+
+  // Handle date and duration changes
+  const handleBookingChange = (event) => {
+    const { name, value } = event.target;
+
+    setBooking((previous) => {
+      const updated = {
+        ...previous,
+        [name]: value
+      };
+
+      if (name === "duration" || name === "date") {
+        updated.startTime = "";
+      }
+
+      return updated;
+    });
+
+    if (name === "date" && !value) {
+      setAvailabilityBookings([]);
+      setAvailabilityError("");
+    }
+
+    setMessage("");
+  };
+
+  // Submit booking
+  const handleBookingSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!loggedInUser?.id) {
+      window.location.replace("/login.html");
+      return;
+    }
+
+    if (!booking.date || startHour === null) {
+      setMessage(
+        "Please select a booking date and an available starting time."
+      );
+      return;
+    }
+
+    if (isSlotBooked(startHour) || isPastSlot(startHour)) {
+      setMessage(
+        "That starting time is no longer available. Please choose another slot."
+      );
+
+      setAvailabilityRefresh((value) => value + 1);
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setConfirmation(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/bookings`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            userId: loggedInUser.id,
+            bookingDate: booking.date,
+            startTime: startHour,
+            duration
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Booking could not be confirmed."
+        );
+      }
+
+      setConfirmation({
+        id: data.booking?._id || "Confirmed",
+        date: booking.date,
+        start: formatTime(startHour),
+        end: formatTime(endHour),
+        amount: totalAmount
+      });
+
+      setBooking({
+        date: "",
+        startTime: "",
+        duration: "1"
+      });
+      setAvailabilityBookings([]);
+      setAvailabilityError("");
+
+      setAvailabilityRefresh((value) => value + 1);
+    } catch (error) {
+      setMessage(
+        error.message === "Failed to fetch"
+          ? "Cannot reach the booking API. Make sure the backend is running."
+          : error.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!loggedInUser?.id) {
+    return null;
+  }
+
+  return (
+    <div className="app">
+      <Navbar loggedInUser={loggedInUser} />
+
+      {/* BOOKING SECTION */}
+      <section
+        className="booking-section section"
+        id="booking"
+      >
+        <div className="section-heading">
+          <p className="eyebrow">RESERVE YOUR GAME</p>
+          <h2>BOOK YOUR TURF</h2>
+          <p>
+            Welcome, {loggedInUser.name}. Choose your slot and confirm your booking.
+          </p>
+        </div>
+
+        <div className="booking-layout">
+          <div className="booking-info">
+            <h3>Booking Information</h3>
+
+            <p>Opening hours</p>
+            <h2>6:00 AM – 10:00 PM</h2>
+
+            <div className="price-info">
+              <span>Price per hour</span>
+              <strong>₹{hourlyPrice}</strong>
+            </div>
+
+            <div className="price-info">
+              <span>Payment method</span>
+              <strong>Cash at turf</strong>
+            </div>
+
+            <p className="small-note">
+              Your mobile number is verified through your login.
+              Confirm your slot below.
+            </p>
+          </div>
+
+          <form
+            className="booking-form"
+            onSubmit={handleBookingSubmit}
+          >
+            <h3>Booking Details</h3>
+
+            <p className="booking-user-details">
+              Booking for <strong>{loggedInUser.name}</strong>
+              {" · "}
+              {loggedInUser.phone}
+            </p>
+
+            {/* DATE */}
+            <label htmlFor="date">Booking Date</label>
+
+            <input
+              id="date"
+              type="date"
+              name="date"
+              min={minDate}
+              value={booking.date}
+              onChange={handleBookingChange}
+              required
+            />
+
+            {/* DURATION */}
+            <label htmlFor="duration">Duration</label>
+
+            <select
+              id="duration"
+              name="duration"
+              value={booking.duration}
+              onChange={handleBookingChange}
+            >
+              <option value="1">1 Hour</option>
+              <option value="2">2 Hours</option>
+              <option value="3">3 Hours</option>
+            </select>
+
+            {/* AVAILABLE SLOTS */}
+            <label>Available Slots</label>
+
+            <p className="slot-help">
+              Select a date and duration to see which starting times are available.
+            </p>
+
+            {!booking.date && (
+              <p className="slot-empty">
+                Select a booking date to check availability.
+              </p>
+            )}
+
+            {booking.date && availabilityLoading && (
+              <p className="slot-empty">
+                Checking available slots...
+              </p>
+            )}
+
+            {availabilityError && (
+              <p className="slot-error">
+                {availabilityError}
+              </p>
+            )}
+
+            {booking.date &&
+              !availabilityLoading &&
+              !availabilityError && (
+                <>
+                  <div className="slot-legend">
+                    <span>
+                      <i className="legend-dot available-dot" />
+                      Available
+                    </span>
+
+                    <span>
+                      <i className="legend-dot booked-dot" />
+                      Booked
+                    </span>
+
+                    <span>
+                      <i className="legend-dot past-dot" />
+                      Past
+                    </span>
+                  </div>
+
+                  <div className="slot-grid">
+                    {availableStartTimes.map((hour) => {
+                      const booked = isSlotBooked(hour);
+                      const past = isPastSlot(hour);
+                      const disabled = booked || past;
+
+                      const selected =
+                        booking.startTime === String(hour);
+
+                      return (
+                        <button
+                          key={hour}
+                          type="button"
+                          className={`slot-button ${
+                            selected ? "selected" : ""
+                          } ${
+                            booked ? "booked" : ""
+                          } ${
+                            past ? "past" : ""
+                          }`}
+                          disabled={disabled}
+                          onClick={() => {
+                            setBooking((previous) => ({
+                              ...previous,
+                              startTime: String(hour)
+                            }));
+
+                            setMessage("");
+                          }}
+                          aria-pressed={selected}
+                        >
+                          <strong>
+                            {formatTime(hour)}
+                          </strong>
+
+                          <small>
+                            {booked
+                              ? "Booked"
+                              : past
+                              ? "Past"
+                              : selected
+                              ? "Selected"
+                              : "Available"}
+                          </small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+            <input
+              type="hidden"
+              name="startTime"
+              value={booking.startTime}
+            />
+
+            {/* BOOKING SUMMARY */}
+            {booking.startTime !== "" && (
+              <div className="booking-summary">
+                <h4>Booking Summary</h4>
+
+                <div>
+                  <span>Start time</span>
+                  <strong>{formatTime(startHour)}</strong>
+                </div>
+
+                <div>
+                  <span>End time</span>
+                  <strong>{formatTime(endHour)}</strong>
+                </div>
+
+                <div>
+                  <span>Duration</span>
+                  <strong>{duration} hour(s)</strong>
+                </div>
+
+                <div>
+                  <span>Total amount</span>
+                  <strong>₹{totalAmount}</strong>
+                </div>
+
+                <div>
+                  <span>Payment</span>
+                  <strong>Cash – Pending</strong>
+                </div>
+              </div>
+            )}
+
+            {message && (
+              <p className="status-message">
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="primary-button submit-button"
+              disabled={loading}
+            >
+              {loading
+                ? "Processing..."
+                : "Confirm Booking"}
+            </button>
+
+            {/* CONFIRMATION */}
+            {confirmation && (
+              <div className="confirmation">
+                <h3>Booking Confirmed!</h3>
+
+                <p>Booking ID: {confirmation.id}</p>
+                <p>Date: {confirmation.date}</p>
+
+                <p>
+                  Time: {confirmation.start} – {confirmation.end}
+                </p>
+
+                <p>
+                  Total amount: ₹{confirmation.amount}
+                </p>
+
+                <p>Payment: Cash (Pending)</p>
+              </div>
+            )}
+          </form>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default BookingPage;
