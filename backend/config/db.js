@@ -1,10 +1,13 @@
 const mysql = require("mysql2/promise");
 
+const useSsl = String(process.env.DB_SSL || "").toLowerCase() === "true";
+
 const DB_CONFIG = {
   host: process.env.DB_HOST || "localhost",
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || ""
+  password: process.env.DB_PASSWORD || "",
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {})
 };
 
 const DB_NAME = process.env.DB_NAME || "turf_booking";
@@ -19,12 +22,16 @@ const getPool = () => {
 };
 
 const initDatabase = async () => {
-  // Connect without database first so we can ensure the database exists
-  const connection = await mysql.createConnection(DB_CONFIG);
+  // Try creating the database for local MySQL; skip if a cloud host restricts CREATE DATABASE
   try {
-    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\``);
-  } finally {
-    await connection.end();
+    const connection = await mysql.createConnection(DB_CONFIG);
+    try {
+      await connection.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\``);
+    } finally {
+      await connection.end();
+    }
+  } catch (err) {
+    console.warn(`Skipping CREATE DATABASE (${err.message}); connecting directly to '${DB_NAME}'.`);
   }
 
   pool = mysql.createPool({
