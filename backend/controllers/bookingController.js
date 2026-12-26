@@ -1,6 +1,30 @@
 const Booking = require("../models/Booking");
 const User = require("../models/User");
 
+const HOURLY_PRICE = 500;
+const DAILY_DISCOUNT_LIMIT = 5;
+const EARLY_BIRD_DISCOUNT_PERCENT = 10;
+
+const calculatePricing = (hours, confirmedCountForDay) => {
+  const baseAmount = hours * HOURLY_PRICE;
+  const discountEligible = confirmedCountForDay < DAILY_DISCOUNT_LIMIT;
+  const discountPercent = discountEligible ? EARLY_BIRD_DISCOUNT_PERCENT : 0;
+  const discountAmount = discountEligible
+    ? Math.round((baseAmount * discountPercent) / 100)
+    : 0;
+  const totalAmount = baseAmount - discountAmount;
+
+  return {
+    baseAmount,
+    discountEligible,
+    discountPercent,
+    discountAmount,
+    totalAmount,
+    discountLimit: DAILY_DISCOUNT_LIMIT,
+    discountSlotsRemaining: Math.max(0, DAILY_DISCOUNT_LIMIT - confirmedCountForDay)
+  };
+};
+
 const isValidDateString = (value) =>
   typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -60,6 +84,9 @@ const createBooking = async (req, res) => {
       });
     }
 
+    const confirmedCount = await Booking.countConfirmedByDate(bookingDate);
+    const pricing = calculatePricing(hours, confirmedCount);
+
     const booking = await Booking.create({
       userId: parsedUserId,
       bookingDate,
@@ -68,11 +95,17 @@ const createBooking = async (req, res) => {
       endTime: end,
       paymentMethod: "Cash",
       paymentStatus: "Pending",
-      bookingStatus: "Confirmed"
+      bookingStatus: "Confirmed",
+      baseAmount: pricing.baseAmount,
+      discountPercent: pricing.discountPercent,
+      discountAmount: pricing.discountAmount,
+      totalAmount: pricing.totalAmount
     });
 
     return res.status(201).json({
-      message: "Booking confirmed successfully!",
+      message: pricing.discountEligible
+        ? `Booking confirmed with ${pricing.discountPercent}% early-bird discount!`
+        : "Booking confirmed successfully!",
       booking
     });
   } catch (error) {
@@ -95,11 +128,18 @@ const getAvailability = async (req, res) => {
     }
 
     const bookings = await Booking.findConfirmedSlotsByDate(date);
+    const confirmedCount = await Booking.countConfirmedByDate(date);
+    const discountSlotsRemaining = Math.max(0, DAILY_DISCOUNT_LIMIT - confirmedCount);
 
     return res.status(200).json({
       date,
       duration: hours,
-      bookings
+      bookings,
+      confirmedCount,
+      discountLimit: DAILY_DISCOUNT_LIMIT,
+      discountPercent: EARLY_BIRD_DISCOUNT_PERCENT,
+      discountSlotsRemaining,
+      discountEligible: discountSlotsRemaining > 0
     });
   } catch (error) {
     console.error("Get availability error:", error);

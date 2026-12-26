@@ -840,3 +840,29 @@ button:disabled {
   .slot-legend { gap: 10px; }
   .nav-user { gap: 7px; font-size: 0.72rem; }
 }
+
+/* Early-bird 10% daily discount banner */
+.discount-banner {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.discount-banner.active {
+  background: rgba(132, 204, 22, 0.14);
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  color: #d9f99d;
+}
+
+.discount-banner.used {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+}
+
+.booking-summary .discount-row strong {
+  color: #a3e635;
+}

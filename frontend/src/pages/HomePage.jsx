@@ -10,6 +10,12 @@ function HomePage() {
   const [bookings, setBookings] = useState([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
+  const [discountInfo, setDiscountInfo] = useState({
+    discountLimit: 5,
+    discountPercent: 10,
+    discountSlotsRemaining: 5,
+    discountEligible: true
+  });
 
   const today = new Date();
   const minDate = [
@@ -57,6 +63,12 @@ function HomePage() {
           throw new Error(data.message || "Could not load available slots.");
         }
         setBookings(data.bookings || []);
+        setDiscountInfo({
+          discountLimit: data.discountLimit ?? 5,
+          discountPercent: data.discountPercent ?? 10,
+          discountSlotsRemaining: data.discountSlotsRemaining ?? 5,
+          discountEligible: data.discountEligible ?? true
+        });
       } catch (error) {
         if (error.name !== "AbortError") {
           setBookings([]);
@@ -134,6 +146,9 @@ function HomePage() {
             <div className="price-info">
               <span>Payment method</span><strong>Cash at turf</strong>
             </div>
+            <div className="price-info">
+              <span>First 5 bookings/day</span><strong>10% OFF</strong>
+            </div>
             <p className="small-note">
               Check availability freely. Sign in with your mobile number
               when you are ready to confirm a booking.
@@ -179,6 +194,11 @@ function HomePage() {
 
             {availability.date && !availabilityLoading && !availabilityError && (
               <>
+                <p className={`discount-banner ${discountInfo.discountEligible ? "active" : "used"}`}>
+                  {discountInfo.discountEligible
+                    ? `🎉 ${discountInfo.discountPercent}% early-bird discount active! ${discountInfo.discountSlotsRemaining} of ${discountInfo.discountLimit} discounted bookings left for ${availability.date}.`
+                    : `First ${discountInfo.discountLimit} discounted bookings for ${availability.date} are filled. Standard rate (₹500/hr) applies.`}
+                </p>
                 <div className="slot-legend">
                   <span><i className="legend-dot available-dot" />Available</span>
                   <span><i className="legend-dot booked-dot" />Booked</span>

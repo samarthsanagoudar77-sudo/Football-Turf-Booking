@@ -75,12 +75,30 @@ const initDatabase = async () => {
       payment_method ENUM('Cash') NOT NULL DEFAULT 'Cash',
       payment_status ENUM('Pending', 'Paid') NOT NULL DEFAULT 'Pending',
       booking_status ENUM('Confirmed', 'Cancelled') NOT NULL DEFAULT 'Confirmed',
+      base_amount INT NOT NULL DEFAULT 0,
+      discount_percent TINYINT NOT NULL DEFAULT 0,
+      discount_amount INT NOT NULL DEFAULT 0,
+      total_amount INT NOT NULL DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
       INDEX idx_bookings_date_status (booking_date, booking_status)
     ) ENGINE=InnoDB
   `);
+
+  // Safe migration for existing databases created before discount columns were added
+  const extraColumns = [
+    ["base_amount", "INT NOT NULL DEFAULT 0"],
+    ["discount_percent", "TINYINT NOT NULL DEFAULT 0"],
+    ["discount_amount", "INT NOT NULL DEFAULT 0"],
+    ["total_amount", "INT NOT NULL DEFAULT 0"]
+  ];
+  for (const [col, def] of extraColumns) {
+    const [cols] = await pool.query(`SHOW COLUMNS FROM bookings LIKE '${col}'`);
+    if (cols.length === 0) {
+      await pool.query(`ALTER TABLE bookings ADD COLUMN ${col} ${def}`);
+    }
+  }
 };
 
 module.exports = { initDatabase, getPool };

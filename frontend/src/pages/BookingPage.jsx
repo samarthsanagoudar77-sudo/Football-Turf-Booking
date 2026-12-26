@@ -22,6 +22,12 @@ function BookingPage() {
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+  const [discountInfo, setDiscountInfo] = useState({
+    discountLimit: 5,
+    discountPercent: 10,
+    discountSlotsRemaining: 5,
+    discountEligible: true
+  });
 
   useEffect(() => {
     if (!loggedInUser?.id) {
@@ -47,7 +53,13 @@ function BookingPage() {
   const endHour =
     startHour === null ? null : startHour + duration;
 
-  const totalAmount = duration * hourlyPrice;
+  const baseAmount = duration * hourlyPrice;
+  const discountEligible = Boolean(booking.date) && discountInfo.discountEligible;
+  const discountPercent = discountEligible ? discountInfo.discountPercent : 0;
+  const discountAmount = discountEligible
+    ? Math.round((baseAmount * discountPercent) / 100)
+    : 0;
+  const totalAmount = baseAmount - discountAmount;
 
   const formatTime = (hour) => {
     if (hour === null) return "";
@@ -92,6 +104,12 @@ function BookingPage() {
         }
 
         setAvailabilityBookings(data.bookings || []);
+        setDiscountInfo({
+          discountLimit: data.discountLimit ?? 5,
+          discountPercent: data.discountPercent ?? 10,
+          discountSlotsRemaining: data.discountSlotsRemaining ?? 5,
+          discountEligible: data.discountEligible ?? true
+        });
       } catch (error) {
         setAvailabilityBookings([]);
 
@@ -210,7 +228,10 @@ function BookingPage() {
         date: booking.date,
         start: formatTime(startHour),
         end: formatTime(endHour),
-        amount: totalAmount
+        baseAmount: data.booking?.baseAmount ?? baseAmount,
+        discountPercent: data.booking?.discountPercent ?? discountPercent,
+        discountAmount: data.booking?.discountAmount ?? discountAmount,
+        amount: data.booking?.totalAmount ?? totalAmount
       });
 
       setBooking({
@@ -269,6 +290,11 @@ function BookingPage() {
             <div className="price-info">
               <span>Payment method</span>
               <strong>Cash at turf</strong>
+            </div>
+
+            <div className="price-info">
+              <span>First 5 bookings/day</span>
+              <strong>10% OFF</strong>
             </div>
 
             <p className="small-note">
@@ -345,6 +371,11 @@ function BookingPage() {
               !availabilityLoading &&
               !availabilityError && (
                 <>
+                  <p className={`discount-banner ${discountInfo.discountEligible ? "active" : "used"}`}>
+                    {discountInfo.discountEligible
+                      ? `🎉 ${discountInfo.discountPercent}% early-bird discount active! ${discountInfo.discountSlotsRemaining} of ${discountInfo.discountLimit} discounted bookings left for ${booking.date}.`
+                      : `First ${discountInfo.discountLimit} discounted bookings for ${booking.date} are filled. Standard rate (₹${hourlyPrice}/hr) applies.`}
+                  </p>
                   <div className="slot-legend">
                     <span>
                       <i className="legend-dot available-dot" />
@@ -440,6 +471,18 @@ function BookingPage() {
                 </div>
 
                 <div>
+                  <span>Base amount</span>
+                  <strong>₹{baseAmount}</strong>
+                </div>
+
+                {discountAmount > 0 && (
+                  <div className="discount-row">
+                    <span>Early-bird discount ({discountPercent}%)</span>
+                    <strong>-₹{discountAmount}</strong>
+                  </div>
+                )}
+
+                <div>
                   <span>Total amount</span>
                   <strong>₹{totalAmount}</strong>
                 </div>
@@ -478,6 +521,15 @@ function BookingPage() {
                 <p>
                   Time: {confirmation.start} – {confirmation.end}
                 </p>
+
+                {confirmation.discountAmount > 0 && (
+                  <>
+                    <p>Base amount: ₹{confirmation.baseAmount}</p>
+                    <p>
+                      Early-bird discount ({confirmation.discountPercent}%): -₹{confirmation.discountAmount}
+                    </p>
+                  </>
+                )}
 
                 <p>
                   Total amount: ₹{confirmation.amount}

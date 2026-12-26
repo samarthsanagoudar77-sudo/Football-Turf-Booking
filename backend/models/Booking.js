@@ -13,6 +13,10 @@ const formatBooking = (row) => {
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,
     bookingStatus: row.booking_status,
+    baseAmount: row.base_amount,
+    discountPercent: row.discount_percent,
+    discountAmount: row.discount_amount,
+    totalAmount: row.total_amount,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -31,6 +35,16 @@ const findOverlapping = async ({ bookingDate, startTime, endTime }) => {
   return rows[0] || null;
 };
 
+const countConfirmedByDate = async (bookingDate) => {
+  const [rows] = await getPool().execute(
+    `SELECT COUNT(*) AS count
+     FROM bookings
+     WHERE booking_date = ? AND booking_status = 'Confirmed'`,
+    [bookingDate]
+  );
+  return Number(rows[0]?.count || 0);
+};
+
 const create = async ({
   userId,
   bookingDate,
@@ -39,13 +53,30 @@ const create = async ({
   endTime,
   paymentMethod = "Cash",
   paymentStatus = "Pending",
-  bookingStatus = "Confirmed"
+  bookingStatus = "Confirmed",
+  baseAmount = 0,
+  discountPercent = 0,
+  discountAmount = 0,
+  totalAmount = 0
 }) => {
   const [result] = await getPool().execute(
     `INSERT INTO bookings
-      (user_id, booking_date, start_time, duration, end_time, payment_method, payment_status, booking_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [userId, bookingDate, startTime, duration, endTime, paymentMethod, paymentStatus, bookingStatus]
+      (user_id, booking_date, start_time, duration, end_time, payment_method, payment_status, booking_status, base_amount, discount_percent, discount_amount, total_amount)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      userId,
+      bookingDate,
+      startTime,
+      duration,
+      endTime,
+      paymentMethod,
+      paymentStatus,
+      bookingStatus,
+      baseAmount,
+      discountPercent,
+      discountAmount,
+      totalAmount
+    ]
   );
 
   const [rows] = await getPool().execute(
@@ -76,6 +107,10 @@ const findAllWithUser = async () => {
        b.payment_method,
        b.payment_status,
        b.booking_status,
+       b.base_amount,
+       b.discount_percent,
+       b.discount_amount,
+       b.total_amount,
        b.created_at,
        b.updated_at,
        u.id AS user_id,
@@ -102,6 +137,10 @@ const findAllWithUser = async () => {
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,
     bookingStatus: row.booking_status,
+    baseAmount: row.base_amount,
+    discountPercent: row.discount_percent,
+    discountAmount: row.discount_amount,
+    totalAmount: row.total_amount,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }));
@@ -109,6 +148,7 @@ const findAllWithUser = async () => {
 
 module.exports = {
   findOverlapping,
+  countConfirmedByDate,
   create,
   findConfirmedSlotsByDate,
   findAllWithUser
